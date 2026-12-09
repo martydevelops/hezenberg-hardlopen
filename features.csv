@@ -1,0 +1,43 @@
+feature,area,priority,original,clone,notes
+Training plan with levels and weeks,plan,must,yes,yes,"own plan content; gentle walk/run build-up, 4 levels x 4 weeks x 3 trainings/week, written fresh in Dutch"
+Training detail with routine list and total time,plan,must,yes,yes,"S03, done"
+Progress icons per level,plan,should,yes,partial,done-dots per level on S01/S02; not yet the 12-icon-per-level strip from the original's layout
+Mark trainings as done,plan,must,yes,yes,"derived from session history, not a separate flag"
+Start training with run/walk timer,workout,must,yes,yes,"S04, foreground only"
+Voice feedback for run and walk,workout,must,yes,yes,"expo-speech, nl-NL, on/off toggle wired in Settings"
+Beep cues with volume setting,workout,must,yes,no,voice cue shipped instead this round; beep+volume slider not yet built
+5 minute warm-up and cool-down,workout,must,yes,yes,built into the plan content itself
+Pause and resume,workout,must,yes,yes,S04
+Keep running with screen off,workout,must,yes,yes,Background location via expo-task-manager + Location.startLocationUpdatesAsync with a foreground service notification; falls back to foreground-only if background permission is denied. Not yet run on a real device/emulator.
+Haptic cues,workout,could,unknown,no,
+GPS route per session,tracking,must,yes,yes,"Route points written incrementally (addRoutePoint) as each fix arrives, foreground and background, so an app kill loses at most the in-flight point."
+Distance and speed and pace,tracking,must,yes,yes,"S05; calories intentionally left as ""not yet computed"" rather than faked"
+Built-in pedometer,tracking,should,yes,no,
+Calorie counter,tracking,should,yes,no,"still not faked; needs weight input + a calibrated estimate, unchanged this round"
+Map view of the route,tracking,must,yes,yes,"built with Leaflet in a WebView (not react-native-maps, no Google Maps key); offline-first, only tile images need a connection"
+Statistics per session,history,must,yes,yes,S05
+Session history and charts,history,should,yes,yes,S06 list + lifetime totals + S11 real weekly distance/duration bar charts (react-native-svg) and personal records, no external chart library
+Custom workouts,workouts,should,yes,yes,S07 built: block builder (run/walk + minutes) + saved-workouts list + delete, starts through the same active-workout flow as a plan training
+Freestyle workout without a plan,workouts,must,yes,yes,S08 built: open-ended timer+GPS, one running session_step, reuses result/review/records screens
+Settings (beep volume and similar),settings,must,yes,yes,"S09 fully built: voice toggle, Schema+Meldingen (daily reminder, expo-notifications), back-up, privacy policy, real data wipe"
+Export or backup of data,settings,should,partly,yes,"Encrypted .hzb export/import (AES-256, user passphrase, PBKDF2-derived key), share via OS share sheet, restore via document picker"
+Cloud sync with account,settings,skip,yes,no,no accounts exist in this clone; replaced by a client-held encrypted export/import file
+Delete my data,settings,should,yes,yes,"Real wipe: deletes every row from every table (sessions, route_points, session_steps, custom_workouts, custom_workout_steps), resets settings to defaults, cancels the reminder"
+Connect a Strava account,strava,skip,no,skip,"dropped 2026-12-08: a real account link means run data leaves the device for a third party, which breaks the hard ""nothing leaves the device"" constraint. Replaced by local functionality below (route map, records, share/export)."
+Upload a finished session to Strava,strava,skip,no,skip,"dropped 2026-12-08: a real account link means run data leaves the device for a third party, which breaks the hard ""nothing leaves the device"" constraint. Replaced by local functionality below (route map, records, share/export)."
+Automatic upload after each session,strava,skip,no,skip,"dropped 2026-12-08: a real account link means run data leaves the device for a third party, which breaks the hard ""nothing leaves the device"" constraint. Replaced by local functionality below (route map, records, share/export)."
+Upload status and error handling,strava,skip,no,skip,"dropped 2026-12-08: a real account link means run data leaves the device for a third party, which breaks the hard ""nothing leaves the device"" constraint. Replaced by local functionality below (route map, records, share/export)."
+Powered by Strava and brand rules,strava,skip,no,skip,"dropped 2026-12-08: a real account link means run data leaves the device for a third party, which breaks the hard ""nothing leaves the device"" constraint. Replaced by local functionality below (route map, records, share/export)."
+Webhook for deauthorization,strava,skip,no,skip,"dropped 2026-12-08: a real account link means run data leaves the device for a third party, which breaks the hard ""nothing leaves the device"" constraint. Replaced by local functionality below (route map, records, share/export)."
+Health platform sync,integrations,could,yes,no,Apple Health; Google Fit or Health Connect
+Dark mode and larger text,accessibility,could,yes,no,listed on the App Store
+Ads,monetization,skip,yes,skip,not needed for personal use
+In-app purchase / full version,monetization,skip,yes,skip,not needed for personal use
+Community and social feed,social,skip,no,skip,out of scope; also against the Strava agreement
+Strava segments and clubs,social,skip,no,skip,replicates Strava functionality
+The original's plan data and voice recordings,content,skip,yes,skip,owned by the original; clone uses its own
+The original's name and artwork,branding,skip,yes,skip,own name and icons
+"Personal records (fastest pace, longest distance/duration)",tracking,must,no,yes,computed locally from session history; the local replacement for a Strava profile's records
+Share or export a finished run (GPX),tracking,must,no,yes,"hands a GPX file to the OS share sheet; no account, no network call by this app"
+Per-interval pace during review,tracking,should,no,yes,uses the new session_steps table; long interval lists are summarised rather than shown in full
+"Reach estimate (""how far could you get"")",plan,could,no,yes,"a simple local circle (pace x time), not a true street-network isochrone; see architecture.md for why"

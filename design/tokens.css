@@ -1,0 +1,63 @@
+/* Design tokens as CSS custom properties.
+   The app itself is Expo/React Native (see architecture.md) and does not run CSS at runtime —
+   NativeWind consumes tailwind.config.js directly (see that file), not this one. This file exists
+   as a single plain-text source of truth for the tokens, useful if GGZ Hezenberg ever needs a
+   companion web page (e.g. an internal status page) that should match the app's look.
+   Generated from replica/design/tokens.json — keep both in sync; tokens.json is the source. */
+
+:root {
+  /* color — accent family is Hezenberg's own real logo colours (green/teal/lime), contrast-fixed;
+     see tokens.json _measured_reference for the raw logo values and why each was darkened */
+  --color-bg: #ffffff;
+  --color-surface: #eff6f5;
+  --color-border: #dceae7;
+  --color-border-input: #868686;
+  --color-text: #212121;
+  --color-text-muted: #696969;
+  --color-accent: #00873a;
+  --color-accent-muted: #3e8c7e;
+  --color-accent-highlight: #7a8a1a;
+  --color-on-accent: #ffffff;
+  --color-danger: #c62f2f;
+  --color-warning: #a85b00;
+  --color-success: #1f7a4d;
+
+  /* font */
+  --font-sans: Inter, system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* type scale: size / line-height / weight */
+  --text-xs-size: 12px;  --text-xs-line: 16px;  --text-xs-weight: 500;
+  --text-sm-size: 14px;  --text-sm-line: 20px;  --text-sm-weight: 400;
+  --text-base-size: 16px; --text-base-line: 24px; --text-base-weight: 400;
+  --text-lg-size: 20px;  --text-lg-line: 28px;  --text-lg-weight: 600;
+  --text-xl-size: 28px;  --text-xl-line: 34px;  --text-xl-weight: 700;
+  --text-display-size: 40px; --text-display-line: 44px; --text-display-weight: 700;
+  --text-hero-size: 56px; --text-hero-line: 60px; --text-hero-weight: 700;
+
+  /* space (4/8 base) */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* radius: mostly square, pill only for primary buttons (see tokens.json _measured_reference) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* shadow */
+  --shadow-card: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.10);
+  --shadow-pop: 0 12px 32px rgba(16,24,40,.16);
+
+  /* motion */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-ease: cubic-bezier(.2,.8,.2,1);
+}

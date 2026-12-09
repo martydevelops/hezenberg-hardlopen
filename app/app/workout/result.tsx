@@ -1,0 +1,76 @@
+// S05 — Workout result: stats read back from the session just written.
+import { useEffect, useState } from "react";
+import { View, Text, ScrollView } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { AppBar } from "../../src/components/AppBar";
+import { Button } from "../../src/components/Button";
+import { getSession } from "../../src/data/repo";
+
+export default function WorkoutResultScreen() {
+  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+  const router = useRouter();
+  const [session, setSession] = useState<Awaited<ReturnType<typeof getSession>>>(null);
+
+  useEffect(() => {
+    getSession(sessionId).then(setSession);
+  }, [sessionId]);
+
+  if (!session) {
+    return (
+      <View className="flex-1 bg-bg items-center justify-center">
+        <Text className="text-muted text-base">Resultaat laden…</Text>
+      </View>
+    );
+  }
+
+  const durationMin = session.endedAt
+    ? Math.round((new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60000)
+    : 0;
+  const km = ((session.distanceM ?? 0) / 1000).toFixed(2);
+  const paceMinPerKm =
+    session.distanceM && session.distanceM > 0
+      ? (durationMin / (session.distanceM / 1000)).toFixed(1)
+      : "—";
+
+  return (
+    <View className="flex-1 bg-bg">
+      <AppBar title="Goed gedaan" subtitle="Trainingsresultaat" />
+      <ScrollView className="flex-1 px-4 pt-6" contentContainerStyle={{ paddingBottom: 24 }}>
+        <View className="flex-row flex-wrap gap-3 mb-6">
+          <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
+            <Text className="text-text text-xl font-medium">{durationMin} min</Text>
+            <Text className="text-muted text-xs">duur</Text>
+          </View>
+          <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
+            <Text className="text-text text-xl font-medium">{km} km</Text>
+            <Text className="text-muted text-xs">afstand</Text>
+          </View>
+          <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
+            <Text className="text-text text-xl font-medium">{paceMinPerKm}</Text>
+            <Text className="text-muted text-xs">min/km tempo</Text>
+          </View>
+          <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
+            <Text className="text-text text-xl font-medium">
+              {session.calories ?? "—"}
+            </Text>
+            <Text className="text-muted text-xs">kcal (nog niet berekend)</Text>
+          </View>
+        </View>
+        <Text className="text-muted text-sm text-center mb-6">
+          Deze training staat lokaal en versleuteld op je telefoon. Niets hiervan is naar een
+          server verstuurd.
+        </Text>
+      </ScrollView>
+      <View className="px-4 pb-3 pt-2">
+        <Button
+          label="Bekijk route en records"
+          variant="ghost"
+          onPress={() => router.push({ pathname: "/workout/review", params: { sessionId } })}
+        />
+      </View>
+      <View className="px-4 pb-8">
+        <Button label="Klaar" onPress={() => router.replace("/")} />
+      </View>
+    </View>
+  );
+}

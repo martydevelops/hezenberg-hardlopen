@@ -1,0 +1,139 @@
+// The only "backend" this app has: an on-device, encrypted SQLite database.
+// The SQLCipher key never touches disk unencrypted — it lives in the platform
+// Keychain/Keystore via expo-secure-store, generated once per install and never
+// transmitted anywhere. Losing the device means losing the data; that is the
+// deliberate trade-off for "no server holds anything about any client" (see
+// replica/architecture.md, "the one exception: Strava token relay").
+import * as SecureStore from "expo-secure-store";
+import * as Crypto from "expo-crypto";
+import { open } from "@op-engineering/op-sqlite";
+import { drizzle } from "drizzle-orm/op-sqlite";
+import * as schema from "./schema";
+
+const DB_NAME = "hezenberg.db";
+const KEY_STORAGE_KEY = "hezenberg_db_key_v1";
+
+async function getOrCreateEncryptionKey(): Promise<string> {
+  const existing = await SecureStore.getItemAsync(KEY_STORAGE_KEY);
+  if (existing) return existing;
+
+  const bytes = await Crypto.getRandomBytesAsync(32);
+  const key = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // SecureStore uses Keychain on iOS and Keystore-backed EncryptedSharedPreferences
+  // on Android — both already encrypt at rest, independent of SQLCipher.
+  await SecureStore.setItemAsync(KEY_STORAGE_KEY, key, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+  return key;
+}
+
+let dbInstance: ReturnType<typeof drizzle> | null = null;
+
+export async function getDb() {
+  if (dbInstance) return dbInstance;
+
+  const encryptionKey = await getOrCreateEncryptionKey();
+  const opsqlite = open({ name: DB_NAME, encryptionKey });
+  dbInstance = drizzle(opsqlite, { schema });
+  return dbInstance;
+}
+
+// Call once at app start (see app/_layout.tsx). Creates tables if this is a
+// fresh install and makes sure the settings singleton row exists. Real
+// migrations should move to drizzle-kit generated SQL once the schema is no
+// longer changing weekly; for the vertical slice this inline DDL is enough
+// and matches replica/schema.sql exactly.
+export async function runMigrations() {
+  const encryptionKey = await getOrCreateEncryptionKey();
+  const opsqlite = open({ name: DB_NAME, encryptionKey });
+
+  opsqlite.execute("PRAGMA journal_mode = WAL;");
+  opsqlite.execute("PRAGMA foreign_keys = ON;");
+
+  opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      training_ref TEXT,
+      custom_workout_id TEXT,
+      is_freestyle INTEGER NOT NULL DEFAULT 0,
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      distance_m REAL,
+      steps_count INTEGER,
+      calories INTEGER,
+      avg_speed_mps REAL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      CHECK (ended_at IS NULL OR ended_at >= started_at)
+    );
+  `);
+
+  opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS route_points (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      seq INTEGER NOT NULL,
+      lat REAL NOT NULL,
+      lng REAL NOT NULL,
+      elevation_m REAL,
+      recorded_at TEXT NOT NULL
+    );
+  `);
+  opsqlite.execute(
+    "CREATE UNIQUE INDEX IF NOT EXISTS route_points_session_seq ON route_points(session_id, seq);"
+  );
+
+  // Run/walk intervals as actually performed — powers per-interval pace and personal records,
+  // the local replacement for the Strava upload this app no longer has.
+  opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS session_steps (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      seq INTEGER NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('run','walk')),
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      distance_m REAL
+    );
+  `);
+  opsqlite.execute(
+    "CREATE UNIQUE INDEX IF NOT EXISTS session_steps_session_seq ON session_steps(session_id, seq);"
+  );
+
+  opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS custom_workouts (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    );
+  `);
+
+  opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS custom_workout_steps (
+      id TEXT PRIMARY KEY,
+      custom_workout_id TEXT NOT NULL REFERENCES custom_workouts(id) ON DELETE CASCADE,
+      seq INTEGER NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('run','walk')),
+      minutes INTEGER NOT NULL CHECK (minutes > 0)
+    );
+  `);
+  opsqlite.execute(
+    "CREATE UNIQUE INDEX IF NOT EXISTS custom_workout_steps_workout_seq ON custom_workout_steps(custom_workout_id, seq);"
+  );
+
+  opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      beep_volume REAL NOT NULL DEFAULT 0.8,
+      voice_on INTEGER NOT NULL DEFAULT 1,
+      language TEXT NOT NULL DEFAULT 'nl',
+      reminders_enabled INTEGER NOT NULL DEFAULT 0,
+      reminder_time TEXT
+    );
+  `);
+  opsqlite.execute("INSERT OR IGNORE INTO settings (id) VALUES (1);");
+}
