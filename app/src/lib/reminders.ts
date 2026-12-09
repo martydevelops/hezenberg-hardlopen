@@ -13,6 +13,7 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldPlaySound: false,
     shouldSetBadge: false,
+    shouldShowAlert: true,
     shouldShowBanner: true,
     shouldShowList: true,
   }),
