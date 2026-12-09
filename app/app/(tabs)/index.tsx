@@ -25,6 +25,9 @@ export default function TrainingenScreen() {
           done[s.trainingRef] = (done[s.trainingRef] ?? 0) + 1;
         }
         setDoneByLevel(done);
+      }).catch((e) => {
+        console.error("getSessionHistory failed", e);
+        if (!cancelled) setDoneByLevel({});
       });
       return () => {
         cancelled = true;

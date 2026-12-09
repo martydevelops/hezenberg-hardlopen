@@ -31,12 +31,22 @@ async function getOrCreateEncryptionKey(): Promise<string> {
 }
 
 let dbInstance: ReturnType<typeof drizzle> | null = null;
+let rawPromise: Promise<ReturnType<typeof open>> | null = null;
+
+// One shared connection for the whole app. Opening the same SQLCipher file twice
+// (once for migrations, once for queries) made async queries hang.
+function getRaw() {
+  if (!rawPromise) {
+    rawPromise = getOrCreateEncryptionKey().then((encryptionKey) =>
+      open({ name: DB_NAME, encryptionKey })
+    );
+  }
+  return rawPromise;
+}
 
 export async function getDb() {
   if (dbInstance) return dbInstance;
-
-  const encryptionKey = await getOrCreateEncryptionKey();
-  const opsqlite = open({ name: DB_NAME, encryptionKey });
+  const opsqlite = await getRaw();
   dbInstance = drizzle(opsqlite, { schema });
   return dbInstance;
 }
@@ -47,8 +57,7 @@ export async function getDb() {
 // longer changing weekly; for the vertical slice this inline DDL is enough
 // and matches replica/schema.sql exactly.
 export async function runMigrations() {
-  const encryptionKey = await getOrCreateEncryptionKey();
-  const opsqlite = open({ name: DB_NAME, encryptionKey });
+  const opsqlite = await getRaw();
 
   opsqlite.execute("PRAGMA journal_mode = WAL;");
   opsqlite.execute("PRAGMA foreign_keys = ON;");
