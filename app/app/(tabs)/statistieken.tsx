@@ -14,6 +14,8 @@ type Session = Awaited<ReturnType<typeof getSessionHistory>>[number];
 export default function StatistiekenScreen() {
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [totals, setTotals] = useState<Totals | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  if (loadError) throw loadError;
 
   useFocusEffect(
     useCallback(() => {
@@ -22,6 +24,8 @@ export default function StatistiekenScreen() {
         if (cancelled) return;
         setSessions(s.filter((row) => row.endedAt));
         setTotals(t);
+      }).catch((e) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e : new Error(String(e)));
       });
       return () => {
         cancelled = true;

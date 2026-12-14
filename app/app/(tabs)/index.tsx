@@ -13,6 +13,8 @@ import { getSessionHistory } from "../../src/data/repo";
 export default function TrainingenScreen() {
   const router = useRouter();
   const [doneByLevel, setDoneByLevel] = useState<Record<string, number> | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  if (loadError) throw loadError; // shown by the ErrorBoundary in _layout
 
   useFocusEffect(
     useCallback(() => {
@@ -26,8 +28,7 @@ export default function TrainingenScreen() {
         }
         setDoneByLevel(done);
       }).catch((e) => {
-        console.error("getSessionHistory failed", e);
-        if (!cancelled) setDoneByLevel({});
+        if (!cancelled) setLoadError(e instanceof Error ? e : new Error(String(e)));
       });
       return () => {
         cancelled = true;

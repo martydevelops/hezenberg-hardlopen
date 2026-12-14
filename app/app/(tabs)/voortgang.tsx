@@ -14,6 +14,8 @@ export default function VoortgangScreen() {
   const [totals, setTotals] = useState<Awaited<ReturnType<typeof getLifetimeTotals>> | null>(null);
   const [weeks, setWeeks] = useState<ReturnType<typeof buildWeeklyTotals> | null>(null);
   const [records, setRecords] = useState<PersonalRecords | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  if (loadError) throw loadError;
 
   useFocusEffect(
     useCallback(() => {
@@ -25,7 +27,9 @@ export default function VoortgangScreen() {
           setWeeks(buildWeeklyTotals(history));
           setRecords(r);
         }
-      );
+      ).catch((e) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e : new Error(String(e)));
+      });
       return () => {
         cancelled = true;
       };

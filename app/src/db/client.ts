@@ -47,7 +47,17 @@ function getRaw() {
 export async function getDb() {
   if (dbInstance) return dbInstance;
   const opsqlite = await getRaw();
-  dbInstance = drizzle(opsqlite, { schema });
+  // drizzle-orm 0.36 targets the op-sqlite 8.x client API (sync execute, executeAsync,
+  // executeRawAsync). op-sqlite 9.3 made execute() async and renamed the others, so
+  // without this shim every select rejected with "executeRawAsync is not a function".
+  const client = {
+    execute: () => {
+      throw new Error("sync execute is not supported by op-sqlite 9.x");
+    },
+    executeAsync: (q: string, p?: any[]) => opsqlite.execute(q, p),
+    executeRawAsync: (q: string, p?: any[]) => opsqlite.executeRaw(q, p),
+  };
+  dbInstance = drizzle(client as any, { schema });
   return dbInstance;
 }
 
@@ -59,10 +69,10 @@ export async function getDb() {
 export async function runMigrations() {
   const opsqlite = await getRaw();
 
-  opsqlite.execute("PRAGMA journal_mode = WAL;");
-  opsqlite.execute("PRAGMA foreign_keys = ON;");
+  await opsqlite.execute("PRAGMA journal_mode = WAL;");
+  await opsqlite.execute("PRAGMA foreign_keys = ON;");
 
-  opsqlite.execute(`
+  await opsqlite.execute(`
     CREATE TABLE IF NOT EXISTS sessions (
       id TEXT PRIMARY KEY,
       training_ref TEXT,
@@ -80,7 +90,7 @@ export async function runMigrations() {
     );
   `);
 
-  opsqlite.execute(`
+  await opsqlite.execute(`
     CREATE TABLE IF NOT EXISTS route_points (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -91,13 +101,13 @@ export async function runMigrations() {
       recorded_at TEXT NOT NULL
     );
   `);
-  opsqlite.execute(
+  await opsqlite.execute(
     "CREATE UNIQUE INDEX IF NOT EXISTS route_points_session_seq ON route_points(session_id, seq);"
   );
 
   // Run/walk intervals as actually performed — powers per-interval pace and personal records,
   // the local replacement for the Strava upload this app no longer has.
-  opsqlite.execute(`
+  await opsqlite.execute(`
     CREATE TABLE IF NOT EXISTS session_steps (
       id TEXT PRIMARY KEY,
       session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -108,11 +118,11 @@ export async function runMigrations() {
       distance_m REAL
     );
   `);
-  opsqlite.execute(
+  await opsqlite.execute(
     "CREATE UNIQUE INDEX IF NOT EXISTS session_steps_session_seq ON session_steps(session_id, seq);"
   );
 
-  opsqlite.execute(`
+  await opsqlite.execute(`
     CREATE TABLE IF NOT EXISTS custom_workouts (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -121,7 +131,7 @@ export async function runMigrations() {
     );
   `);
 
-  opsqlite.execute(`
+  await opsqlite.execute(`
     CREATE TABLE IF NOT EXISTS custom_workout_steps (
       id TEXT PRIMARY KEY,
       custom_workout_id TEXT NOT NULL REFERENCES custom_workouts(id) ON DELETE CASCADE,
@@ -130,11 +140,11 @@ export async function runMigrations() {
       minutes INTEGER NOT NULL CHECK (minutes > 0)
     );
   `);
-  opsqlite.execute(
+  await opsqlite.execute(
     "CREATE UNIQUE INDEX IF NOT EXISTS custom_workout_steps_workout_seq ON custom_workout_steps(custom_workout_id, seq);"
   );
 
-  opsqlite.execute(`
+  await opsqlite.execute(`
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       beep_volume REAL NOT NULL DEFAULT 0.8,
@@ -144,5 +154,5 @@ export async function runMigrations() {
       reminder_time TEXT
     );
   `);
-  opsqlite.execute("INSERT OR IGNORE INTO settings (id) VALUES (1);");
+  await opsqlite.execute("INSERT OR IGNORE INTO settings (id) VALUES (1);");
 }

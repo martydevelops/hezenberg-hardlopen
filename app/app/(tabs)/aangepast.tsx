@@ -19,6 +19,8 @@ interface WorkoutRow {
 export default function AangepastScreen() {
   const router = useRouter();
   const [workouts, setWorkouts] = useState<WorkoutRow[] | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  if (loadError) throw loadError;
 
   const reload = useCallback(() => {
     getCustomWorkouts().then(async (rows) => {
@@ -34,7 +36,7 @@ export default function AangepastScreen() {
         })
       );
       setWorkouts(withSteps);
-    });
+    }).catch((e) => setLoadError(e instanceof Error ? e : new Error(String(e))));
   }, []);
 
   useFocusEffect(
