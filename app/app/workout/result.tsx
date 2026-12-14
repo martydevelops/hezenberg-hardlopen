@@ -53,7 +53,13 @@ export default function WorkoutResultScreen() {
             <Text className="text-text text-xl font-medium">
               {session.calories ?? "—"}
             </Text>
-            <Text className="text-muted text-xs">kcal (nog niet berekend)</Text>
+            <Text className="text-muted text-xs">
+              {session.calories != null ? "kcal (schatting)" : "kcal (vul je gewicht in bij Instellingen)"}
+            </Text>
+          </View>
+          <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
+            <Text className="text-text text-xl font-medium">{session.stepsCount ?? "—"}</Text>
+            <Text className="text-muted text-xs">stappen</Text>
           </View>
         </View>
         <Text className="text-muted text-sm text-center mb-6">

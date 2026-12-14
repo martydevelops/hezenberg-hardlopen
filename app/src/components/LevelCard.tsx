@@ -9,13 +9,19 @@ export function LevelCard({
   level,
   doneCount,
   totalCount,
+  doneFlags,
   onPress,
 }: {
   level: Level;
   doneCount: number;
   totalCount: number;
+  doneFlags?: boolean[]; // per training, in plan order; falls back to the first doneCount
   onPress: () => void;
 }) {
+  const flags = doneFlags ?? Array.from({ length: totalCount }, (_, i) => i < doneCount);
+  const nextIndex = flags.findIndex((d) => !d);
+  const rows: boolean[][] = [];
+  for (let i = 0; i < flags.length; i += 6) rows.push(flags.slice(i, i + 6));
   const allDone = doneCount >= totalCount && totalCount > 0;
 
   return (
@@ -38,16 +44,32 @@ export function LevelCard({
         <Text className="text-on-accent/80 text-sm mb-3">
           {level.weeks} weken · {level.daysPerWeek} dagen per week
         </Text>
-        <View className="flex-row flex-wrap gap-1">
-          {Array.from({ length: totalCount }, (_, i) => (
-            <View
-              key={i}
-              className={
-                i < doneCount
-                  ? "w-3 h-3 rounded-full bg-accent-highlight"
-                  : "w-3 h-3 rounded-full bg-on-accent/30"
-              }
-            />
+        <View className="gap-2">
+          {rows.map((row, r) => (
+            <View key={r} className="flex-row gap-2">
+              {row.map((done, c) => {
+                const i = r * 6 + c;
+                return (
+                  <View
+                    key={i}
+                    accessibilityLabel={`Training ${i + 1}${done ? ", gedaan" : ""}`}
+                    className={`w-8 h-8 rounded-full items-center justify-center ${
+                      done
+                        ? "bg-accent-highlight"
+                        : i === nextIndex
+                        ? "border-2 border-on-accent bg-on-accent/10"
+                        : "bg-on-accent/25"
+                    }`}
+                  >
+                    {done ? (
+                      <Check color="#ffffff" size={16} />
+                    ) : (
+                      <Text className="text-on-accent text-xs">{i + 1}</Text>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
           ))}
         </View>
       </View>

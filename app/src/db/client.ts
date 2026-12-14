@@ -151,8 +151,13 @@ export async function runMigrations() {
       voice_on INTEGER NOT NULL DEFAULT 1,
       language TEXT NOT NULL DEFAULT 'nl',
       reminders_enabled INTEGER NOT NULL DEFAULT 0,
-      reminder_time TEXT
+      reminder_time TEXT,
+      weight_kg REAL
     );
   `);
+  // Installs created before the calorie counter lack weight_kg.
+  const cols = await opsqlite.execute("PRAGMA table_info(settings);");
+  const hasWeight = (cols.rows ?? []).some((r: any) => r.name === "weight_kg");
+  if (!hasWeight) await opsqlite.execute("ALTER TABLE settings ADD COLUMN weight_kg REAL;");
   await opsqlite.execute("INSERT OR IGNORE INTO settings (id) VALUES (1);");
 }

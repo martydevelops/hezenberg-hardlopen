@@ -10,6 +10,9 @@ import * as Speech from "expo-speech";
 import { Pause, Play, Square } from "lucide-react-native";
 import { getTrainingById, type PlanStep } from "../../src/data/plan";
 import { useWorkoutTimer } from "../../src/hooks/useWorkoutTimer";
+import { usePedometer } from "../../src/hooks/usePedometer";
+import { playBeep } from "../../src/lib/cues";
+import { estimateCalories, type IntervalSample } from "../../src/lib/calories";
 import { useGpsTrack } from "../../src/hooks/useGpsTrack";
 import {
   startSession,
@@ -18,6 +21,7 @@ import {
   finishSessionStep,
   addRoutePoint,
   getCustomWorkoutSteps,
+  getSettings,
 } from "../../src/data/repo";
 
 function formatClock(totalSeconds: number) {
@@ -60,6 +64,18 @@ export default function ActiveWorkoutScreen() {
     training?.steps ?? []
   );
   const routeSeqRef = useRef(0);
+  const steps_ = usePedometer(!state.isPaused && !state.isFinished);
+  const settingsRef = useRef<{ voiceOn: boolean; beepVolume: number; weightKg: number | null }>({
+    voiceOn: true,
+    beepVolume: 0.8,
+    weightKg: null,
+  });
+  const intervalsRef = useRef<IntervalSample[]>([]);
+  useEffect(() => {
+    getSettings().then((s) => {
+      if (s) settingsRef.current = { voiceOn: s.voiceOn, beepVolume: s.beepVolume, weightKg: s.weightKg ?? null };
+    });
+  }, []);
   const { distanceM } = useGpsTrack(!state.isPaused && !state.isFinished, (point) => {
     // Persist every fix as it arrives (not just in a bulk insert at the end)
     // so a killed app loses at most the one in-flight point — this is also
@@ -74,7 +90,12 @@ export default function ActiveWorkoutScreen() {
   // the total distance at the moment that interval started — so when it
   // closes we can write exactly how far THAT interval covered, not the
   // session's running total.
-  const currentStepRowRef = useRef<{ id: string; distanceAtStart: number } | null>(null);
+  const currentStepRowRef = useRef<{
+    id: string;
+    distanceAtStart: number;
+    kind: "run" | "walk";
+    startMs: number;
+  } | null>(null);
 
   useEffect(() => {
     // Wait until we actually have a non-empty step sequence (either the
@@ -91,7 +112,7 @@ export default function ActiveWorkoutScreen() {
   function openStep(seq: number, kind: "run" | "walk", sid: string) {
     const now = new Date().toISOString();
     startSessionStep({ sessionId: sid, seq, kind, startedAt: now }).then((id) => {
-      currentStepRowRef.current = { id, distanceAtStart: distanceM };
+      currentStepRowRef.current = { id, distanceAtStart: distanceM, kind, startMs: Date.now() };
     });
   }
 
@@ -99,6 +120,11 @@ export default function ActiveWorkoutScreen() {
     if (!currentStepRowRef.current) return;
     const covered = distanceM - currentStepRowRef.current.distanceAtStart;
     finishSessionStep(currentStepRowRef.current.id, endedAt, covered);
+    intervalsRef.current.push({
+      kind: currentStepRowRef.current.kind,
+      seconds: (Date.now() - currentStepRowRef.current.startMs) / 1000,
+      distanceM: covered,
+    });
     currentStepRowRef.current = null;
   }
 
@@ -118,7 +144,10 @@ export default function ActiveWorkoutScreen() {
     closeCurrentStep(now);
     if (step && sessionId) openStep(stepChangedTo, step.kind, sessionId);
     if (step) {
-      Speech.speak(step.kind === "run" ? "Hardlopen maar" : "Nu even wandelen", { language: "nl-NL" });
+      playBeep(settingsRef.current.beepVolume);
+      if (settingsRef.current.voiceOn) {
+        Speech.speak(step.kind === "run" ? "Hardlopen maar" : "Nu even wandelen", { language: "nl-NL" });
+      }
     }
     clearStepChanged();
   }, [stepChangedTo, training, sessionId]);
@@ -134,8 +163,9 @@ export default function ActiveWorkoutScreen() {
       endedAt,
       distanceM,
       avgSpeedMps,
-      // Calories and step count need a calibrated estimate or a pedometer —
-      // left out rather than faked; see build-log.md. Route points are not
+      stepsCount: steps_ ?? undefined,
+      calories: estimateCalories(settingsRef.current.weightKg, intervalsRef.current) ?? undefined,
+      // null (no weight set) stays unset instead of a made-up number. Route points are not
       // passed here: they were already written one by one as they arrived
       // (see addRoutePoint above), which is what keeps them safe through an
       // app kill during a background-tracked run.

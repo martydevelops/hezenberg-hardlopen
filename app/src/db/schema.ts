@@ -87,4 +87,6 @@ export const settings = sqliteTable("settings", {
   language: text("language").notNull().default("nl"),
   remindersEnabled: integer("reminders_enabled", { mode: "boolean" }).notNull().default(false),
   reminderTime: text("reminder_time"),
+  // Needed for the calorie estimate; null until the user fills it in.
+  weightKg: real("weight_kg"),
 });

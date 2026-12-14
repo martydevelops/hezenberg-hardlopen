@@ -244,6 +244,7 @@ export async function wipeAllData() {
       language: "nl",
       remindersEnabled: false,
       reminderTime: null,
+      weightKg: null,
     })
     .where(eq(settingsTable.id, 1));
 }

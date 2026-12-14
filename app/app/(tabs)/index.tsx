@@ -69,6 +69,7 @@ export default function TrainingenScreen() {
                 level={level}
                 doneCount={doneCount}
                 totalCount={trainingsInLevel.length}
+                doneFlags={trainingsInLevel.map((t) => Boolean(doneByLevel[t.id]))}
                 onPress={() => router.push(`/training/${nextTraining.id}`)}
               />
             );

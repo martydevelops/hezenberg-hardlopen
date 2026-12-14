@@ -8,6 +8,8 @@ import { View, Text, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { Pause, Play, Square } from "lucide-react-native";
 import { useWorkoutTimer } from "../../src/hooks/useWorkoutTimer";
+import { usePedometer } from "../../src/hooks/usePedometer";
+import { estimateCalories } from "../../src/lib/calories";
 import { useGpsTrack } from "../../src/hooks/useGpsTrack";
 import {
   startSession,
@@ -15,6 +17,7 @@ import {
   startSessionStep,
   finishSessionStep,
   addRoutePoint,
+  getSettings,
 } from "../../src/data/repo";
 import type { PlanStep } from "../../src/data/plan";
 
@@ -39,6 +42,7 @@ export default function FreestyleWorkoutScreen() {
   const routeSeqRef = useRef(0);
 
   const { state, togglePause, stopNow } = useWorkoutTimer(FREESTYLE_STEPS);
+  const stepCount = usePedometer(!state.isPaused && !state.isFinished);
   const { distanceM } = useGpsTrack(!state.isPaused && !state.isFinished, (point) => {
     if (!sessionId) return;
     addRoutePoint(sessionId, routeSeqRef.current++, point);
@@ -62,15 +66,27 @@ export default function FreestyleWorkoutScreen() {
       finishSessionStep(stepRowRef.current, endedAt, distanceM);
     }
     const avgSpeedMps = state.elapsedSeconds > 0 ? distanceM / state.elapsedSeconds : undefined;
-    finishSession(sessionId, {
-      isFreestyle: true,
-      startedAt: startedAtRef.current,
-      endedAt,
-      distanceM,
-      avgSpeedMps,
-    }).then(() => {
-      router.replace({ pathname: "/workout/result", params: { sessionId } });
-    });
+    getSettings()
+      .then((s) =>
+        estimateCalories(s?.weightKg, [
+          { kind: "run", seconds: state.elapsedSeconds, distanceM },
+        ])
+      )
+      .catch(() => null)
+      .then((calories) =>
+        finishSession(sessionId, {
+          isFreestyle: true,
+          startedAt: startedAtRef.current,
+          endedAt,
+          distanceM,
+          avgSpeedMps,
+          stepsCount: stepCount ?? undefined,
+          calories: calories ?? undefined,
+        })
+      )
+      .then(() => {
+        router.replace({ pathname: "/workout/result", params: { sessionId } });
+      });
   }, [state.isFinished]);
 
   return (
