@@ -1,5 +1,5 @@
 feature,area,priority,original,clone,notes
-Training plan with levels and weeks,plan,must,yes,yes,"own plan content; gentle walk/run build-up, 4 levels x 4 weeks x 3 trainings/week, written fresh in Dutch"
+Training plan with levels and weeks,plan,must,yes,yes,"16-week 0-to-60-minutes schedule supplied by the owner (Start-Running-schema-overzicht.pdf), 4 levels x 4 weeks x 3 trainings, 5 min walking warm-up/cool-down added; all 48 run totals checked against the PDF"
 Training detail with routine list and total time,plan,must,yes,yes,"S03, done"
 Progress icons per level,plan,should,yes,partial,done-dots per level on S01/S02; not yet the 12-icon-per-level strip from the original's layout
 Mark trainings as done,plan,must,yes,yes,"derived from session history, not a separate flag"

@@ -1,7 +1,6 @@
-// Static, bundled plan content — written fresh for this clone, not copied from
-// the original app (see replica/recon.md "Out of scope"). A gentle 4-level
-// walk/run build-up, worded for GGZ Hezenberg's own clients: no pressure, no
-// streaks-as-guilt, progress framed as "lukt dit", never "faalt dit".
+// Plan content: the "Start Running" 0-to-60-minutes schedule (16 weeks, 3 trainings a
+// week) as supplied by the app owner (Start-Running-schema-overzicht.pdf). Every
+// training gets a 5 minute walking warm-up and cool-down around the tabled blocks.
 export type StepKind = "walk" | "run";
 
 export interface PlanStep {
@@ -10,9 +9,10 @@ export interface PlanStep {
 }
 
 export interface Training {
-  id: string; // e.g. "l1-w1-d1"
+  id: string; // e.g. "l1-w1-d1" (week counts within the level)
   levelId: string;
-  week: number;
+  week: number; // week within the level, 1-4
+  overallWeek: number; // week within the whole schedule, 1-16
   day: number;
   title: string;
   steps: PlanStep[];
@@ -22,7 +22,7 @@ export interface Level {
   id: string;
   index: number;
   title: string;
-  goalLabel: string; // "Doel: 20 minuten hardlopen"
+  goalLabel: string;
   weeks: number;
   daysPerWeek: number;
 }
@@ -36,7 +36,7 @@ export const levels: Level[] = [
     id: "l1",
     index: 1,
     title: "Niveau 1 — Op gang komen",
-    goalLabel: "Doel: 8 minuten achter elkaar hardlopen",
+    goalLabel: "Doel: 20 minuten hardlopen in totaal, langste blok 7 minuten",
     weeks: 4,
     daysPerWeek: 3,
   },
@@ -44,7 +44,7 @@ export const levels: Level[] = [
     id: "l2",
     index: 2,
     title: "Niveau 2 — Langer volhouden",
-    goalLabel: "Doel: 15 minuten achter elkaar hardlopen",
+    goalLabel: "Doel: 30 minuten hardlopen in totaal, langste blok 20 minuten",
     weeks: 4,
     daysPerWeek: 3,
   },
@@ -52,7 +52,7 @@ export const levels: Level[] = [
     id: "l3",
     index: 3,
     title: "Niveau 3 — Ritme vinden",
-    goalLabel: "Doel: 25 minuten achter elkaar hardlopen",
+    goalLabel: "Doel: 40 minuten achter elkaar hardlopen",
     weeks: 4,
     daysPerWeek: 3,
   },
@@ -60,97 +60,67 @@ export const levels: Level[] = [
     id: "l4",
     index: 4,
     title: "Niveau 4 — Vol vertrouwen",
-    goalLabel: "Doel: 30 minuten achter elkaar hardlopen",
+    goalLabel: "Doel: 60 minuten achter elkaar hardlopen",
     weeks: 4,
     daysPerWeek: 3,
   },
 ];
 
-function buildWalkRun(pattern: Array<["walk" | "run", number]>): PlanStep[] {
-  return pattern.map(([kind, minutes]) => ({ kind, minutes }));
+// Notation as in the schedule: "4 (1) 5" = run 4, walk 1, run 5; a lone "30" = run 30.
+// Per week: [training 1, training 2, training 3].
+const SCHEDULE: Array<Array<[string, string, string]>> = [
+  // Niveau 1
+  [
+    ["1 (1) 1 (1) 1 (1) 1 (1) 1 (1) 1", "1 (1) 1 (1) 1 (1) 1 (1) 1 (1) 1 (1) 1", "1 (1) 1 (1) 1 (1) 1 (1) 1 (1) 1 (1) 1 (1) 1"],
+    ["1 (1) 1 (1) 2 (1) 2 (2) 2 (2) 1 (1) 1", "1 (1) 2 (1) 2 (1) 2 (2) 2 (2) 2 (1) 1", "1 (1) 2 (1) 2 (1) 3 (2) 3 (2) 2 (1) 1"],
+    ["2 (1) 2 (1) 3 (2) 4 (2) 3 (2) 2", "2 (1) 2 (1) 3 (2) 4 (2) 4 (1) 2", "2 (1) 4 (1) 5 (2) 4 (2) 3"],
+    ["4 (1) 5 (2) 5 (2) 5", "4 (1) 5 (1) 6 (2) 5", "4 (1) 5 (1) 7 (2) 5"],
+  ],
+  // Niveau 2
+  [
+    ["4 (1) 6 (2) 8 (2) 4", "4 (1) 6 (2) 9 (2) 4", "4 (1) 6 (2) 10 (2) 4"],
+    ["3 (1) 7 (2) 11 (2) 4", "3 (1) 7 (2) 12 (2) 4", "3 (1) 7 (2) 13 (2) 4"],
+    ["6 (2) 14 (2) 8", "6 (2) 15 (2) 8", "6 (2) 16 (2) 8"],
+    ["6 (2) 17 (2) 7", "6 (2) 18 (2) 6", "10 (3) 20"],
+  ],
+  // Niveau 3
+  [
+    ["8 (3) 22", "6 (2) 24", "4 (2) 26"],
+    ["2 (2) 28", "30", "32"],
+    ["34", "36", "37"],
+    ["38", "39", "40"],
+  ],
+  // Niveau 4
+  [
+    ["42", "44", "46"],
+    ["48", "50", "52"],
+    ["54", "56", "57"],
+    ["58", "59", "60"],
+  ],
+];
+
+export function parseSchedule(text: string): PlanStep[] {
+  const out: PlanStep[] = [{ kind: "walk", minutes: 5 }]; // warm-up
+  for (const token of text.match(/\(\d+\)|\d+/g) ?? []) {
+    if (token.startsWith("(")) out.push({ kind: "walk", minutes: parseInt(token.slice(1), 10) });
+    else out.push({ kind: "run", minutes: parseInt(token, 10) });
+  }
+  out.push({ kind: "walk", minutes: 5 }); // cool-down
+  return out;
 }
-
-// Written out explicitly per week so the structure is easy to read and adjust,
-// rather than generated — a plan a care team can sanity-check at a glance.
-const level1: Record<number, PlanStep[]> = {
-  1: buildWalkRun([
-    ["walk", 5],
-    ["run", 1],
-    ["walk", 2],
-    ["run", 1],
-    ["walk", 2],
-    ["run", 1],
-    ["walk", 2],
-    ["run", 1],
-    ["walk", 5],
-  ]),
-  2: buildWalkRun([
-    ["walk", 5],
-    ["run", 2],
-    ["walk", 2],
-    ["run", 2],
-    ["walk", 2],
-    ["run", 2],
-    ["walk", 5],
-  ]),
-  3: buildWalkRun([
-    ["walk", 5],
-    ["run", 3],
-    ["walk", 2],
-    ["run", 3],
-    ["walk", 2],
-    ["run", 3],
-    ["walk", 5],
-  ]),
-  4: buildWalkRun([
-    ["walk", 5],
-    ["run", 5],
-    ["walk", 3],
-    ["run", 5],
-    ["walk", 3],
-    ["run", 5],
-    ["walk", 5],
-  ]),
-};
-
-const level2: Record<number, PlanStep[]> = {
-  1: buildWalkRun([["walk", 5], ["run", 6], ["walk", 2], ["run", 6], ["walk", 5]]),
-  2: buildWalkRun([["walk", 5], ["run", 8], ["walk", 2], ["run", 8], ["walk", 5]]),
-  3: buildWalkRun([["walk", 5], ["run", 10], ["walk", 2], ["run", 8], ["walk", 5]]),
-  4: buildWalkRun([["walk", 5], ["run", 15], ["walk", 5]]),
-};
-
-const level3: Record<number, PlanStep[]> = {
-  1: buildWalkRun([["walk", 5], ["run", 15], ["walk", 2], ["run", 5], ["walk", 5]]),
-  2: buildWalkRun([["walk", 5], ["run", 18], ["walk", 2], ["run", 5], ["walk", 5]]),
-  3: buildWalkRun([["walk", 5], ["run", 20], ["walk", 5]]),
-  4: buildWalkRun([["walk", 5], ["run", 25], ["walk", 5]]),
-};
-
-const level4: Record<number, PlanStep[]> = {
-  1: buildWalkRun([["walk", 5], ["run", 25], ["walk", 5]]),
-  2: buildWalkRun([["walk", 5], ["run", 27], ["walk", 5]]),
-  3: buildWalkRun([["walk", 5], ["run", 28], ["walk", 5]]),
-  4: buildWalkRun([["walk", 5], ["run", 30], ["walk", 5]]),
-};
-
-const weekMaps: Record<string, Record<number, PlanStep[]>> = {
-  l1: level1,
-  l2: level2,
-  l3: level3,
-  l4: level4,
-};
 
 export const trainings: Training[] = levels.flatMap((level) =>
   Array.from({ length: level.weeks }, (_, weekIdx) => weekIdx + 1).flatMap((week) =>
     Array.from({ length: level.daysPerWeek }, (_, dayIdx) => dayIdx + 1).map((day) => {
-      const steps = weekMaps[level.id][week];
+      const overallWeek = (level.index - 1) * level.weeks + week;
+      const steps = parseSchedule(SCHEDULE[level.index - 1][week - 1][day - 1]);
       return {
         id: `${level.id}-w${week}-d${day}`,
         levelId: level.id,
         week,
+        overallWeek,
         day,
-        title: `Week ${week}, dag ${day}`,
+        title: `Week ${overallWeek}, training ${day}`,
         steps,
       } satisfies Training;
     })
