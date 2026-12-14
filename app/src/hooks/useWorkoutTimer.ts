@@ -16,7 +16,8 @@ export interface TimerState {
   isFinished: boolean;
 }
 
-export function useWorkoutTimer(steps: PlanStep[]) {
+// timeScale > 1 runs the clock faster (test mode); 1 is real time.
+export function useWorkoutTimer(steps: PlanStep[], timeScale = 1) {
   const [state, setState] = useState<TimerState>({
     stepIndex: 0,
     secondsIntoStep: 0,
@@ -67,9 +68,9 @@ export function useWorkoutTimer(steps: PlanStep[]) {
           elapsedSeconds: prev.elapsedSeconds + 1,
         };
       });
-    }, 1000);
+    }, 1000 / timeScale);
     return () => clearInterval(interval);
-  }, [state.isPaused, state.isFinished, steps]);
+  }, [state.isPaused, state.isFinished, steps, timeScale]);
 
   useEffect(() => {
     if (state.stepIndex !== lastStepIndexRef.current) {
@@ -82,9 +83,13 @@ export function useWorkoutTimer(steps: PlanStep[]) {
     setState((prev) => ({ ...prev, isPaused: !prev.isPaused }));
   }
 
+  function setPaused(paused: boolean) {
+    setState((prev) => (prev.isPaused === paused ? prev : { ...prev, isPaused: paused }));
+  }
+
   function stopNow() {
     setState((prev) => ({ ...prev, isFinished: true }));
   }
 
-  return { state, togglePause, stopNow, stepChangedTo, clearStepChanged: () => setStepChangedTo(null) };
+  return { state, togglePause, setPaused, stopNow, stepChangedTo, clearStepChanged: () => setStepChangedTo(null) };
 }

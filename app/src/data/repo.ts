@@ -14,6 +14,7 @@ import {
   customWorkouts,
   customWorkoutSteps,
   settings as settingsTable,
+  skippedTrainings,
 } from "../db/schema";
 import type { StepKind } from "./plan";
 
@@ -236,6 +237,7 @@ export async function wipeAllData() {
   await db.delete(customWorkoutSteps);
   await db.delete(sessions);
   await db.delete(customWorkouts);
+  await db.delete(skippedTrainings);
   await db
     .update(settingsTable)
     .set({
@@ -245,6 +247,44 @@ export async function wipeAllData() {
       remindersEnabled: false,
       reminderTime: null,
       weightKg: null,
+      metronomeOn: false,
+      cadenceBpm: 170,
+      autoPause: false,
+      theme: "system",
+      trainingDays: "1,3,6",
+      autoBackupUri: null,
+      testMode: false,
     })
     .where(eq(settingsTable.id, 1));
+}
+
+// ---- Flexible schedule: skipped trainings ----
+
+export async function getSkippedTrainings(): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db.select().from(skippedTrainings);
+  return new Set(rows.map((r) => r.trainingRef));
+}
+
+export async function skipTraining(trainingRef: string) {
+  const db = await getDb();
+  await db
+    .insert(skippedTrainings)
+    .values({ trainingRef, skippedAt: new Date().toISOString() })
+    .onConflictDoNothing();
+}
+
+export async function unskipTraining(trainingRef: string) {
+  const db = await getDb();
+  await db.delete(skippedTrainings).where(eq(skippedTrainings.trainingRef, trainingRef));
+}
+
+// ---- How a session felt ----
+
+export async function setSessionFeeling(id: string, feeling: number | null, note?: string | null) {
+  const db = await getDb();
+  await db
+    .update(sessions)
+    .set({ feeling, ...(note !== undefined ? { note } : {}), updatedAt: new Date().toISOString() })
+    .where(eq(sessions.id, id));
 }

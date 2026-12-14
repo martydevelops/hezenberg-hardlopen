@@ -155,9 +155,29 @@ export async function runMigrations() {
       weight_kg REAL
     );
   `);
-  // Installs created before the calorie counter lack weight_kg.
-  const cols = await opsqlite.execute("PRAGMA table_info(settings);");
-  const hasWeight = (cols.rows ?? []).some((r: any) => r.name === "weight_kg");
-  if (!hasWeight) await opsqlite.execute("ALTER TABLE settings ADD COLUMN weight_kg REAL;");
+  await opsqlite.execute(`
+    CREATE TABLE IF NOT EXISTS skipped_trainings (
+      training_ref TEXT PRIMARY KEY,
+      skipped_at TEXT NOT NULL
+    );
+  `);
+
+  // Columns added after the first release: add them to databases that predate them.
+  async function addColumnIfMissing(table: string, column: string, ddl: string) {
+    const cols = await opsqlite.execute(`PRAGMA table_info(${table});`);
+    if (!(cols.rows ?? []).some((r: any) => r.name === column)) {
+      await opsqlite.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl};`);
+    }
+  }
+  await addColumnIfMissing("settings", "weight_kg", "REAL");
+  await addColumnIfMissing("settings", "metronome_on", "INTEGER NOT NULL DEFAULT 0");
+  await addColumnIfMissing("settings", "cadence_bpm", "INTEGER NOT NULL DEFAULT 170");
+  await addColumnIfMissing("settings", "auto_pause", "INTEGER NOT NULL DEFAULT 0");
+  await addColumnIfMissing("settings", "theme", "TEXT NOT NULL DEFAULT 'system'");
+  await addColumnIfMissing("settings", "training_days", "TEXT NOT NULL DEFAULT '1,3,6'");
+  await addColumnIfMissing("settings", "auto_backup_uri", "TEXT");
+  await addColumnIfMissing("settings", "test_mode", "INTEGER NOT NULL DEFAULT 0");
+  await addColumnIfMissing("sessions", "feeling", "INTEGER");
+  await addColumnIfMissing("sessions", "note", "TEXT");
   await opsqlite.execute("INSERT OR IGNORE INTO settings (id) VALUES (1);");
 }

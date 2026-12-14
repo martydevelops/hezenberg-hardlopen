@@ -43,10 +43,14 @@ export default function FreestyleWorkoutScreen() {
 
   const { state, togglePause, stopNow } = useWorkoutTimer(FREESTYLE_STEPS);
   const stepCount = usePedometer(!state.isPaused && !state.isFinished);
-  const { distanceM } = useGpsTrack(!state.isPaused && !state.isFinished, (point) => {
-    if (!sessionId) return;
-    addRoutePoint(sessionId, routeSeqRef.current++, point);
-  });
+  const { distanceM } = useGpsTrack(
+    !state.isFinished,
+    (point) => {
+      if (!sessionId) return;
+      addRoutePoint(sessionId, routeSeqRef.current++, point);
+    },
+    { paused: state.isPaused }
+  );
 
   useEffect(() => {
     startSession({ isFreestyle: true }).then((id) => {

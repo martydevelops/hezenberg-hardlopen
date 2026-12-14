@@ -16,6 +16,7 @@ import {
   customWorkouts,
   customWorkoutSteps,
   settings as settingsTable,
+  skippedTrainings,
 } from "../db/schema";
 
 const BACKUP_VERSION = 1;
@@ -47,6 +48,7 @@ interface BackupPayload {
     customWorkouts: unknown[];
     customWorkoutSteps: unknown[];
     settings: unknown[];
+    skippedTrainings?: unknown[]; // absent in backups made before the flexible schedule
   };
 }
 
@@ -62,6 +64,7 @@ export async function exportBackup(passphrase: string): Promise<string> {
       customWorkouts: await db.select().from(customWorkouts),
       customWorkoutSteps: await db.select().from(customWorkoutSteps),
       settings: await db.select().from(settingsTable),
+      skippedTrainings: await db.select().from(skippedTrainings),
     },
   };
 
@@ -149,6 +152,7 @@ export async function importBackup(fileUri: string, passphrase: string): Promise
   await db.delete(sessions);
   await db.delete(customWorkouts);
   await db.delete(settingsTable);
+  await db.delete(skippedTrainings);
 
   const t = payload.tables;
   if (t.sessions.length) await db.insert(sessions).values(t.sessions as never[]);
@@ -158,4 +162,6 @@ export async function importBackup(fileUri: string, passphrase: string): Promise
   if (t.customWorkoutSteps.length)
     await db.insert(customWorkoutSteps).values(t.customWorkoutSteps as never[]);
   if (t.settings.length) await db.insert(settingsTable).values(t.settings as never[]);
+  if (t.skippedTrainings?.length)
+    await db.insert(skippedTrainings).values(t.skippedTrainings as never[]);
 }

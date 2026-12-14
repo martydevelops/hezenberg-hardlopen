@@ -15,6 +15,8 @@ export const sessions = sqliteTable("sessions", {
   stepsCount: integer("steps_count"),
   calories: integer("calories"),
   avgSpeedMps: real("avg_speed_mps"),
+  feeling: integer("feeling"), // 1-5 how it felt, optional
+  note: text("note"),
   createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
   updatedAt: text("updated_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
 });
@@ -89,4 +91,17 @@ export const settings = sqliteTable("settings", {
   reminderTime: text("reminder_time"),
   // Needed for the calorie estimate; null until the user fills it in.
   weightKg: real("weight_kg"),
+  metronomeOn: integer("metronome_on", { mode: "boolean" }).notNull().default(false),
+  cadenceBpm: integer("cadence_bpm").notNull().default(170),
+  autoPause: integer("auto_pause", { mode: "boolean" }).notNull().default(false),
+  theme: text("theme").notNull().default("system"), // system | light | dark
+  trainingDays: text("training_days").notNull().default("1,3,6"), // ISO weekdays, Mon=1..Sun=7
+  autoBackupUri: text("auto_backup_uri"), // Android folder chosen by the user (SAF)
+  testMode: integer("test_mode", { mode: "boolean" }).notNull().default(false),
+});
+
+// Trainings the user chose to skip; they count as "passed" for progress but not as done.
+export const skippedTrainings = sqliteTable("skipped_trainings", {
+  trainingRef: text("training_ref").primaryKey(),
+  skippedAt: text("skipped_at").notNull(),
 });

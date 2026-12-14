@@ -45,20 +45,60 @@ function toPoint(loc: Location.LocationObject): TrackedPoint {
   };
 }
 
-export function useGpsTrack(active: boolean, onPoint?: (point: TrackedPoint, distanceM: number) => void) {
+export interface GpsOptions {
+  /** Keep tracking but do not add distance/points (workout paused). */
+  paused?: boolean;
+  /** Test mode: generate a fake walk/run instead of using the real GPS. */
+  simulate?: boolean;
+  /** Test mode: how much faster than real time the fake clock runs. */
+  timeScale?: number;
+  /** Test mode: speed of the fake runner, in m/s, asked on every fix. */
+  simSpeedMps?: () => number;
+}
+
+export function useGpsTrack(
+  active: boolean,
+  onPoint?: (point: TrackedPoint, distanceM: number) => void,
+  options: GpsOptions = {}
+) {
   const [points, setPoints] = useState<TrackedPoint[]>([]);
   const [distanceM, setDistanceM] = useState(0);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [speedMps, setSpeedMps] = useState<number | null>(null);
+  const [fixCount, setFixCount] = useState(0);
   const lastPointRef = useRef<TrackedPoint | null>(null);
+  const lastFixRef = useRef<{ point: TrackedPoint; ms: number } | null>(null);
   const runningDistanceRef = useRef(0);
   const onPointRef = useRef(onPoint);
   onPointRef.current = onPoint;
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const simulate = Boolean(options.simulate);
 
   useEffect(() => {
     let cancelled = false;
+    let cleanupWatcher: (() => void) | null = null;
 
     function handleLocation(loc: Location.LocationObject) {
       const point = toPoint(loc);
+      const ms = loc.timestamp;
+
+      // Speed from the raw fixes, also while paused, so auto-pause can tell when you move again.
+      let speed: number | null = null;
+      if (typeof loc.coords.speed === "number" && loc.coords.speed >= 0 && isFinite(loc.coords.speed)) {
+        speed = loc.coords.speed;
+      } else if (lastFixRef.current && ms > lastFixRef.current.ms) {
+        speed = haversineMeters(lastFixRef.current.point, point) / ((ms - lastFixRef.current.ms) / 1000);
+      }
+      lastFixRef.current = { point, ms };
+      setSpeedMps(speed);
+      setFixCount((c) => c + 1);
+
+      if (optionsRef.current.paused) {
+        lastPointRef.current = point; // so resuming does not add a jump across the pause
+        return;
+      }
+
       let newDistance = runningDistanceRef.current;
       if (lastPointRef.current) {
         newDistance += haversineMeters(lastPointRef.current, point);
@@ -68,6 +108,31 @@ export function useGpsTrack(active: boolean, onPoint?: (point: TrackedPoint, dis
       setPoints((prev) => [...prev, point]);
       setDistanceM(newDistance);
       onPointRef.current?.(point, newDistance);
+    }
+
+    function startSimulation() {
+      const scale = optionsRef.current.timeScale ?? 1;
+      let lat = 52.0;
+      let lng = 5.9;
+      let bearing = 0;
+      let tick = 0;
+      let clock = Date.now();
+      const timer = setInterval(() => {
+        tick++;
+        clock += 2000;
+        // Stand still for 8 fixes out of every 60, so auto-pause can be tried out.
+        const standing = tick % 60 >= 52;
+        const speed = standing ? 0 : (optionsRef.current.simSpeedMps?.() ?? 2.5);
+        const d = speed * 2;
+        bearing += 0.03;
+        lat += (d * Math.cos(bearing)) / 111320;
+        lng += (d * Math.sin(bearing)) / (111320 * Math.cos((lat * Math.PI) / 180));
+        handleLocation({
+          coords: { latitude: lat, longitude: lng, altitude: 20, accuracy: 5, altitudeAccuracy: 5, heading: 0, speed },
+          timestamp: clock,
+        } as Location.LocationObject);
+      }, 2000 / scale);
+      cleanupWatcher = () => clearInterval(timer);
     }
 
     async function start() {
@@ -86,6 +151,7 @@ export function useGpsTrack(active: boolean, onPoint?: (point: TrackedPoint, dis
       } catch {
         canUseBackground = false;
       }
+      if (cancelled) return;
 
       setActiveLocationHandler(handleLocation);
 
@@ -106,29 +172,30 @@ export function useGpsTrack(active: boolean, onPoint?: (point: TrackedPoint, dis
           { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 3 },
           handleLocation
         );
-        // Store on the handler ref's closure via a cleanup variable below.
         cleanupWatcher = () => sub.remove();
       }
     }
 
-    let cleanupWatcher: (() => void) | null = null;
-    if (active) start();
+    if (active) {
+      if (simulate) startSimulation();
+      else start();
+    }
 
     return () => {
       cancelled = true;
       setActiveLocationHandler(null);
       cleanupWatcher?.();
-      Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK)
-        .then((started) => {
-          if (started) return Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
-        })
-        .catch(() => {
-          // Nothing to stop, or task manager unavailable in this environment — fine.
-        });
-      lastPointRef.current = null;
-      runningDistanceRef.current = 0;
+      if (!simulate) {
+        Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK)
+          .then((started) => {
+            if (started) return Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
+          })
+          .catch(() => {
+            // Nothing to stop, or task manager unavailable in this environment — fine.
+          });
+      }
     };
-  }, [active]);
+  }, [active, simulate]);
 
-  return { points, distanceM, permissionDenied };
+  return { points, distanceM, permissionDenied, speedMps, fixCount };
 }
