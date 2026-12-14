@@ -20,6 +20,7 @@ import { useGpsTrack } from "../../src/hooks/useGpsTrack";
 import { usePedometer } from "../../src/hooks/usePedometer";
 import { playBeep } from "../../src/lib/cues";
 import { estimateCalories, type IntervalSample } from "../../src/lib/calories";
+import { rescheduleReminders } from "../../src/lib/reminders";
 import { blockAnnouncement, kmAnnouncement } from "../../src/lib/announce";
 import { createMetronome, type Metronome } from "../../src/lib/metronome";
 import {
@@ -311,7 +312,8 @@ export default function ActiveWorkoutScreen() {
       // passed here: they were already written one by one as they arrived
       // (see addRoutePoint above), which is what keeps them safe through an
       // app kill during a background-tracked run.
-    }).then(() => {
+    }).then(async () => {
+      await rescheduleReminders().catch(() => {});
       router.replace({ pathname: "/workout/result", params: { sessionId } });
     });
   }, [state.isFinished]);

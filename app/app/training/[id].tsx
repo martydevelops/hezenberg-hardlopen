@@ -8,11 +8,17 @@ import { StepRow } from "../../src/components/StepRow";
 import { ReachEstimateCard } from "../../src/components/ReachEstimateCard";
 import { getTrainingById, getLevelById, totalMinutes, totalRunMinutes } from "../../src/data/plan";
 import { computePersonalRecords } from "../../src/data/records";
+import { getSkippedTrainings, skipTraining, unskipTraining } from "../../src/data/repo";
 
 export default function TrainingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [personalPace, setPersonalPace] = useState<number | null>(null);
+  const [skipped, setSkipped] = useState(false);
+
+  useEffect(() => {
+    getSkippedTrainings().then((s) => setSkipped(s.has(id))).catch(() => {});
+  }, [id]);
 
   useEffect(() => {
     computePersonalRecords().then((r) => setPersonalPace(r.fastestPaceMinPerKm));
@@ -55,6 +61,15 @@ export default function TrainingDetailScreen() {
         <ReachEstimateCard runMinutes={totalRunMinutes(training.steps)} paceMinPerKm={personalPace} />
       </ScrollView>
       <View className="px-4 pb-8 pt-2 bg-bg">
+        <Button
+          label={skipped ? "Toch weer meenemen in het schema" : "Deze training overslaan"}
+          variant="ghost"
+          onPress={async () => {
+            if (skipped) await unskipTraining(training.id);
+            else await skipTraining(training.id);
+            setSkipped(!skipped);
+          }}
+        />
         <Button
           label="Start training"
           size="lg"

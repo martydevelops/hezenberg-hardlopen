@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { View, Text, ActivityIndicator } from "react-native";
 import { runMigrations } from "../src/db/client";
+import { rescheduleReminders } from "../src/lib/reminders";
 
 // Shown by expo-router when any screen throws while rendering. Keeps the real
 // message and stack on screen instead of a blank page, so a crash can be
@@ -28,7 +29,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     runMigrations()
-      .then(() => setReady(true))
+      .then(() => {
+        setReady(true);
+        rescheduleReminders().catch((e) => console.warn("reminders failed", e));
+      })
       .catch((e) => setError(String(e?.message ?? e)));
   }, []);
 
@@ -59,6 +63,7 @@ export default function RootLayout() {
       <Stack.Screen name="workout/freestyle" options={{ gestureEnabled: false }} />
       <Stack.Screen name="workout/result" options={{ gestureEnabled: false }} />
       <Stack.Screen name="workout/review" />
+      <Stack.Screen name="schema" />
       <Stack.Screen name="custom/builder" />
       <Stack.Screen name="settings/reminders" />
       <Stack.Screen name="settings/backup" />

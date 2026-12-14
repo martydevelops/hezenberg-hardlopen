@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { AppBar } from "../../src/components/AppBar";
 import { SettingsRow } from "../../src/components/SettingsRow";
 import { getSettings, updateSettings, wipeAllData } from "../../src/data/repo";
-import { cancelDailyReminder } from "../../src/lib/reminders";
+import { cancelAllReminders } from "../../src/lib/reminders";
 import { playBeep } from "../../src/lib/cues";
 
 const BEEP_LEVELS = [
@@ -65,7 +65,7 @@ export default function SettingsScreen() {
           text: "Verwijderen",
           style: "destructive",
           onPress: async () => {
-            await cancelDailyReminder();
+            await cancelAllReminders();
             await wipeAllData();
             setVoiceOn(true);
             setBeepVolume(0.8);
