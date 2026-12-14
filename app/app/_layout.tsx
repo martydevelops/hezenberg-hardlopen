@@ -4,6 +4,9 @@ import { Stack } from "expo-router";
 import { View, Text, ActivityIndicator } from "react-native";
 import { runMigrations } from "../src/db/client";
 import { rescheduleReminders } from "../src/lib/reminders";
+import { StatusBar } from "expo-status-bar";
+import { getSettings } from "../src/data/repo";
+import { backgroundFor, setThemePreference, themeVars, useResolvedScheme } from "../src/lib/theme";
 
 // Shown by expo-router when any screen throws while rendering. Keeps the real
 // message and stack on screen instead of a blank page, so a crash can be
@@ -26,11 +29,15 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const scheme = useResolvedScheme();
 
   useEffect(() => {
     runMigrations()
       .then(() => {
         setReady(true);
+        getSettings()
+          .then((s) => s && setThemePreference((s.theme as any) ?? "system"))
+          .catch(() => {});
         rescheduleReminders().catch((e) => console.warn("reminders failed", e));
       })
       .catch((e) => setError(String(e?.message ?? e)));
@@ -56,7 +63,9 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <View style={[{ flex: 1 }, themeVars(scheme)]}>
+    <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: backgroundFor(scheme) } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="training/[id]" options={{ presentation: "card" }} />
       <Stack.Screen name="workout/active" options={{ gestureEnabled: false }} />
@@ -69,5 +78,6 @@ export default function RootLayout() {
       <Stack.Screen name="settings/backup" />
       <Stack.Screen name="settings/privacy" />
     </Stack>
+    </View>
   );
 }

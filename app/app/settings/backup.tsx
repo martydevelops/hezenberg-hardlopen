@@ -1,12 +1,14 @@
 // S09 — Back-up maken / herstellen. Own encrypted export format (.hzb):
 // AES-256 under a passphrase the person chooses, so the file is useless to
 // anyone else, including us, without that passphrase.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, TextInput, Alert, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { AppBar } from "../../src/components/AppBar";
 import { Button } from "../../src/components/Button";
+import { getSettings } from "../../src/data/repo";
+import { enableAutoBackup, disableAutoBackup, runAutoBackup } from "../../src/lib/autoBackup";
 import { exportBackup, shareBackupFile, importBackup, BackupDecryptError } from "../../src/lib/backup";
 
 export default function BackupScreen() {
@@ -14,6 +16,30 @@ export default function BackupScreen() {
   const [mode, setMode] = useState<"make" | "restore">("make");
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
+  const [autoOn, setAutoOn] = useState(false);
+
+  useEffect(() => {
+    getSettings().then((s) => setAutoOn(Boolean(s?.autoBackupUri)));
+  }, []);
+
+  async function onAutoToggle() {
+    if (autoOn) {
+      await disableAutoBackup();
+      setAutoOn(false);
+      return;
+    }
+    if (passphrase.length < 6) {
+      Alert.alert("Kies eerst een wachtwoord", "Vul hierboven een wachtwoord van minstens 6 tekens in, daarmee wordt elke back-up versleuteld.");
+      return;
+    }
+    const ok = await enableAutoBackup(passphrase);
+    if (!ok) return;
+    setAutoOn(true);
+    setBusy(true);
+    const done = await runAutoBackup();
+    setBusy(false);
+    Alert.alert(done ? "Eerste back-up staat klaar" : "Back-up schrijven mislukte", done ? "Na elke training wordt hij ververst." : "Kies een andere map en probeer het opnieuw.");
+  }
 
   async function handleExport() {
     if (passphrase.length < 6) {
@@ -107,6 +133,21 @@ export default function BackupScreen() {
         ) : (
           <Button label="Bestand kiezen en herstellen" onPress={handleImport} />
         )}
+
+        {mode === "make" ? (
+          <View className="mt-6">
+            <Button
+              label={autoOn ? "Automatische back-up uitzetten" : "Automatisch back-uppen naar een map"}
+              variant="ghost"
+              onPress={onAutoToggle}
+            />
+            <Text className="text-muted text-xs mt-1">
+              {autoOn
+                ? "Na elke training komt er een nieuw versleuteld bestand in je gekozen map."
+                : "Kies een map (bijvoorbeeld een gesynchroniseerde map van je cloud-app). Het wachtwoord wordt veilig op dit toestel bewaard."}
+            </Text>
+          </View>
+        ) : null}
 
         <Text className="text-muted text-xs mt-6">
           {mode === "make"

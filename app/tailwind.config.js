@@ -16,19 +16,19 @@ module.exports = {
       colors: {
         // Hezenberg's own real logo colours (green/teal/lime), contrast-fixed — see
         // tokens.json _measured_reference for the raw logo values and why each was darkened.
-        bg: "#ffffff",
-        surface: "#eff6f5",
-        border: "#dceae7",
-        "border-input": "#868686",
-        text: "#212121",
-        muted: "#696969", // text-muted role
-        accent: "#00873a", // from logo green #009A41, darkened for AA
-        "accent-muted": "#3e8c7e", // from logo teal #88C8BD — large/display text + decorative only
-        "accent-highlight": "#7a8a1a", // from logo lime #B9CF31 — sparing use: done-ticks, progress dots
-        "on-accent": "#ffffff",
-        danger: "#c62f2f",
-        warning: "#a85b00",
-        success: "#1f7a4d",
+        bg: "rgb(var(--c-bg) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        border: "rgb(var(--c-border) / <alpha-value>)",
+        "border-input": "rgb(var(--c-border-input) / <alpha-value>)",
+        text: "rgb(var(--c-text) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)", // text-muted role
+        accent: "rgb(var(--c-accent) / <alpha-value>)", // from logo green #009A41, darkened for AA
+        "accent-muted": "rgb(var(--c-accent-muted) / <alpha-value>)", // from logo teal #88C8BD — large/display text + decorative only
+        "accent-highlight": "rgb(var(--c-accent-highlight) / <alpha-value>)", // from logo lime #B9CF31 — sparing use: done-ticks, progress dots
+        "on-accent": "rgb(var(--c-on-accent) / <alpha-value>)",
+        danger: "rgb(var(--c-danger) / <alpha-value>)",
+        warning: "rgb(var(--c-warning) / <alpha-value>)",
+        success: "rgb(var(--c-success) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["Inter", "System"], // "System" is NativeWind/RN's platform-default fallback

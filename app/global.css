@@ -1,3 +1,19 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --c-bg: 255 255 255;
+  --c-surface: 239 246 245;
+  --c-border: 220 234 231;
+  --c-border-input: 134 134 134;
+  --c-text: 33 33 33;
+  --c-muted: 105 105 105;
+  --c-accent: 0 135 58;
+  --c-accent-muted: 62 140 126;
+  --c-accent-highlight: 122 138 26;
+  --c-on-accent: 255 255 255;
+  --c-danger: 198 47 47;
+  --c-warning: 168 91 0;
+  --c-success: 31 122 77;
+}

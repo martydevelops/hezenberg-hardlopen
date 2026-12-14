@@ -20,6 +20,7 @@ import { useGpsTrack } from "../../src/hooks/useGpsTrack";
 import { usePedometer } from "../../src/hooks/usePedometer";
 import { playBeep } from "../../src/lib/cues";
 import { estimateCalories, type IntervalSample } from "../../src/lib/calories";
+import { runAutoBackup } from "../../src/lib/autoBackup";
 import { rescheduleReminders } from "../../src/lib/reminders";
 import { blockAnnouncement, kmAnnouncement } from "../../src/lib/announce";
 import { createMetronome, type Metronome } from "../../src/lib/metronome";
@@ -314,6 +315,7 @@ export default function ActiveWorkoutScreen() {
       // app kill during a background-tracked run.
     }).then(async () => {
       await rescheduleReminders().catch(() => {});
+      runAutoBackup(); // in the background, slow key derivation must not hold up the result screen
       router.replace({ pathname: "/workout/result", params: { sessionId } });
     });
   }, [state.isFinished]);

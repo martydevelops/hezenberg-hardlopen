@@ -11,6 +11,7 @@ import { useWorkoutTimer } from "../../src/hooks/useWorkoutTimer";
 import { usePedometer } from "../../src/hooks/usePedometer";
 import { estimateCalories } from "../../src/lib/calories";
 import { useGpsTrack } from "../../src/hooks/useGpsTrack";
+import { runAutoBackup } from "../../src/lib/autoBackup";
 import {
   startSession,
   finishSession,
@@ -89,6 +90,7 @@ export default function FreestyleWorkoutScreen() {
         })
       )
       .then(() => {
+        runAutoBackup();
         router.replace({ pathname: "/workout/result", params: { sessionId } });
       });
   }, [state.isFinished]);
