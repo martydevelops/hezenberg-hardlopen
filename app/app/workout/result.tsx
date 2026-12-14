@@ -1,15 +1,16 @@
 // S05 — Workout result: stats read back from the session just written.
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { View, Text, ScrollView, Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppBar } from "../../src/components/AppBar";
 import { Button } from "../../src/components/Button";
-import { getSession } from "../../src/data/repo";
+import { getSession, setSessionFeeling } from "../../src/data/repo";
 
 export default function WorkoutResultScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const router = useRouter();
-  const [session, setSession] = useState<Awaited<ReturnType<typeof getSession>>>(null);
+  const [session, setSession] = useState<Awaited<ReturnType<typeof getSession>> | null>(null);
+  const [feeling, setFeeling] = useState<number | null>(null);
 
   useEffect(() => {
     getSession(sessionId).then(setSession);
@@ -60,6 +61,34 @@ export default function WorkoutResultScreen() {
           <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
             <Text className="text-text text-xl font-medium">{session.stepsCount ?? "—"}</Text>
             <Text className="text-muted text-xs">stappen</Text>
+          </View>
+        </View>
+        <View className="bg-surface rounded-2xl p-4 mb-6">
+          <Text className="text-text text-base mb-3 text-center">Hoe voelde het?</Text>
+          <View className="flex-row justify-between">
+            {[
+              { v: 1, e: "😫", l: "Zwaar" },
+              { v: 2, e: "😕", l: "Pittig" },
+              { v: 3, e: "🙂", l: "Prima" },
+              { v: 4, e: "😀", l: "Lekker" },
+              { v: 5, e: "🤩", l: "Top" },
+            ].map((o) => (
+              <Pressable
+                key={o.v}
+                accessibilityRole="button"
+                accessibilityLabel={o.l}
+                accessibilityState={{ selected: feeling === o.v }}
+                onPress={() => {
+                  const next = feeling === o.v ? null : o.v;
+                  setFeeling(next);
+                  setSessionFeeling(sessionId, next).catch(() => {});
+                }}
+                className={`items-center rounded-xl px-2 py-2 ${feeling === o.v ? "bg-accent/20 border border-accent" : ""}`}
+              >
+                <Text style={{ fontSize: 30 }}>{o.e}</Text>
+                <Text className="text-muted text-xs">{o.l}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
         <Text className="text-muted text-sm text-center mb-6">

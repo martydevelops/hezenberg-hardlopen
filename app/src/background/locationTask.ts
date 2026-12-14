@@ -27,7 +27,7 @@ export function setActiveLocationHandler(handler: LocationHandler | null) {
 // expo-task-manager needs this registered before JS has even rendered
 // anything, so it also fires correctly after the OS relaunches the app in
 // the background to deliver a location update.
-TaskManager.defineTask(BACKGROUND_LOCATION_TASK, ({ data, error }) => {
+TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }) => {
   if (error) {
     console.warn("[locationTask] error:", error.message);
     return;
