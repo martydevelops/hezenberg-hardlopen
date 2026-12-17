@@ -177,6 +177,7 @@ export async function runMigrations() {
   await addColumnIfMissing("settings", "training_days", "TEXT NOT NULL DEFAULT '1,3,6'");
   await addColumnIfMissing("settings", "auto_backup_uri", "TEXT");
   await addColumnIfMissing("settings", "test_mode", "INTEGER NOT NULL DEFAULT 0");
+  await addColumnIfMissing("sessions", "completed", "INTEGER NOT NULL DEFAULT 1");
   await addColumnIfMissing("sessions", "feeling", "INTEGER");
   await addColumnIfMissing("sessions", "note", "TEXT");
   await opsqlite.execute("INSERT OR IGNORE INTO settings (id) VALUES (1);");

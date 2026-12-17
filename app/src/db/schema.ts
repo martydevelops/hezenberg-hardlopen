@@ -15,6 +15,7 @@ export const sessions = sqliteTable("sessions", {
   stepsCount: integer("steps_count"),
   calories: integer("calories"),
   avgSpeedMps: real("avg_speed_mps"),
+  completed: integer("completed", { mode: "boolean" }).notNull().default(true), // false = stopped before the end
   feeling: integer("feeling"), // 1-5 how it felt, optional
   note: text("note"),
   createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),

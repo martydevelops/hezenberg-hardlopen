@@ -37,6 +37,14 @@ export default function WorkoutResultScreen() {
     <View className="flex-1 bg-bg">
       <AppBar title="Goed gedaan" subtitle="Trainingsresultaat" />
       <ScrollView className="flex-1 px-4 pt-6" contentContainerStyle={{ paddingBottom: 24 }}>
+        {session.completed === false ? (
+          <View className="bg-surface border border-border rounded-xl p-4 mb-4">
+            <Text className="text-text text-base font-medium mb-1">Niet helemaal afgemaakt</Text>
+            <Text className="text-muted text-sm">
+              Deze training telt nog niet mee in je schema. Doe hem later opnieuw en maak hem af.
+            </Text>
+          </View>
+        ) : null}
         <View className="flex-row flex-wrap gap-3 mb-6">
           <View className="bg-surface rounded-2xl p-4 flex-1 min-w-[45%]">
             <Text className="text-text text-xl font-medium">{durationMin} min</Text>

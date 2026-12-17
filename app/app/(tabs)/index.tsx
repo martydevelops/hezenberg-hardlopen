@@ -28,7 +28,7 @@ export default function TrainingenScreen() {
         setGapDays(daysSinceLastRun(sessions));
         const done: Record<string, number> = {};
         for (const s of sessions) {
-          if (!s.endedAt || !s.trainingRef) continue;
+          if (!s.endedAt || !s.trainingRef || s.completed === false) continue;
           done[s.trainingRef] = (done[s.trainingRef] ?? 0) + 1;
         }
         setDoneByLevel(done);

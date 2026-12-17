@@ -27,6 +27,7 @@ export interface FinishSessionInput {
   stepsCount?: number;
   calories?: number;
   avgSpeedMps?: number;
+  completed?: boolean; // false when stopped before the last block
   route?: Array<{ lat: number; lng: number; elevationM?: number; recordedAt: string }>;
 }
 
@@ -58,6 +59,7 @@ export async function finishSession(id: string, input: FinishSessionInput) {
       stepsCount: input.stepsCount,
       calories: input.calories,
       avgSpeedMps: input.avgSpeedMps,
+      completed: input.completed ?? true,
       updatedAt: new Date().toISOString(),
     })
     .where(eq(sessions.id, id));

@@ -10,7 +10,7 @@
 // notification with Pause/Stop buttons, step count and calorie estimate. In test mode
 // the GPS is simulated and the clock runs 10x faster.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, Pressable, ActivityIndicator } from "react-native";
+import { View, Text, Pressable, ActivityIndicator, Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Speech from "expo-speech";
 import { Pause, Play, Square } from "lucide-react-native";
@@ -307,6 +307,7 @@ export default function ActiveWorkoutScreen() {
       endedAt,
       distanceM,
       avgSpeedMps,
+      completed: !state.stoppedEarly,
       stepsCount: stepCount ?? undefined,
       calories: estimateCalories(settingsRef.current?.weightKg, intervalsRef.current) ?? undefined,
       // null (no weight set) stays unset instead of a made-up number. Route points are not
@@ -378,7 +379,16 @@ export default function ActiveWorkoutScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Training stoppen"
-          onPress={stopNow}
+          onPress={() =>
+            Alert.alert(
+              "Training stoppen?",
+              "Een training telt pas mee in je schema als je hem helemaal afmaakt. Als je nu stopt, blijft hij open staan.",
+              [
+                { text: "Doorgaan", style: "cancel" },
+                { text: "Stoppen", style: "destructive", onPress: stopNow },
+              ]
+            )
+          }
           className="w-16 h-16 rounded-full bg-danger items-center justify-center"
         >
           <Square color="#ffffff" size={24} />

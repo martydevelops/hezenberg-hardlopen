@@ -6,6 +6,7 @@ export interface SessionLike {
   trainingRef: string | null;
   startedAt: string;
   endedAt: string | null;
+  completed?: boolean;
 }
 
 /** First training that is neither done nor skipped; null when the whole schedule is through. */
@@ -15,7 +16,8 @@ export function nextTraining(done: Set<string>, skipped: Set<string>): Training 
 
 export function doneSet(sessions: SessionLike[]): Set<string> {
   const s = new Set<string>();
-  for (const x of sessions) if (x.endedAt && x.trainingRef) s.add(x.trainingRef);
+  // only fully finished trainings count; one that was stopped early stays open
+  for (const x of sessions) if (x.endedAt && x.trainingRef && x.completed !== false) s.add(x.trainingRef);
   return s;
 }
 

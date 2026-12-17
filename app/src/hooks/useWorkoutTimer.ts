@@ -14,6 +14,7 @@ export interface TimerState {
   elapsedSeconds: number;
   isPaused: boolean;
   isFinished: boolean;
+  stoppedEarly: boolean; // true when the person pressed stop before the last block ended
 }
 
 // timeScale > 1 runs the clock faster (test mode); 1 is real time.
@@ -24,6 +25,7 @@ export function useWorkoutTimer(steps: PlanStep[], timeScale = 1) {
     elapsedSeconds: 0,
     isPaused: false,
     isFinished: steps.length === 0,
+    stoppedEarly: false,
   });
   const lastStepIndexRef = useRef(0);
   const [stepChangedTo, setStepChangedTo] = useState<number | null>(null);
@@ -60,6 +62,7 @@ export function useWorkoutTimer(steps: PlanStep[], timeScale = 1) {
             elapsedSeconds: prev.elapsedSeconds + 1,
             isPaused: false,
             isFinished: false,
+            stoppedEarly: false,
           };
         }
         return {
@@ -88,7 +91,7 @@ export function useWorkoutTimer(steps: PlanStep[], timeScale = 1) {
   }
 
   function stopNow() {
-    setState((prev) => ({ ...prev, isFinished: true }));
+    setState((prev) => (prev.isFinished ? prev : { ...prev, isFinished: true, stoppedEarly: true }));
   }
 
   return { state, togglePause, setPaused, stopNow, stepChangedTo, clearStepChanged: () => setStepChangedTo(null) };
