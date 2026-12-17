@@ -11,12 +11,14 @@ export function LevelCard({
   totalCount,
   doneFlags,
   onPress,
+  onPressTraining,
 }: {
   level: Level;
   doneCount: number;
   totalCount: number;
   doneFlags?: boolean[]; // per training, in plan order; falls back to the first doneCount
   onPress: () => void;
+  onPressTraining?: (index: number) => void; // tap a numbered circle to open that training
 }) {
   const flags = doneFlags ?? Array.from({ length: totalCount }, (_, i) => i < doneCount);
   const nextIndex = flags.findIndex((d) => !d);
@@ -50,10 +52,13 @@ export function LevelCard({
               {row.map((done, c) => {
                 const i = r * 6 + c;
                 return (
-                  <View
+                  <Pressable
                     key={i}
+                    accessibilityRole="button"
                     accessibilityLabel={`Training ${i + 1}${done ? ", gedaan" : ""}`}
-                    className={`w-8 h-8 rounded-full items-center justify-center ${
+                    onPress={() => onPressTraining?.(i)}
+                    style={{ flex: 1, aspectRatio: 1, maxWidth: 44 }}
+                    className={`rounded-full items-center justify-center ${
                       done
                         ? "bg-accent-highlight"
                         : i === nextIndex
@@ -64,9 +69,9 @@ export function LevelCard({
                     {done ? (
                       <Check color="#ffffff" size={16} />
                     ) : (
-                      <Text className="text-on-accent text-xs">{i + 1}</Text>
+                      <Text className="text-on-accent text-sm">{i + 1}</Text>
                     )}
-                  </View>
+                  </Pressable>
                 );
               })}
             </View>
